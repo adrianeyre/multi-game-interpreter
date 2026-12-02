@@ -1,5 +1,15 @@
 # MGI — Multi Game Interpreter
 
+[![CI](https://github.com/adrianeyre/multi-game-interpreter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adrianeyre/multi-game-interpreter/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/adrianeyre/multi-game-interpreter/graph/badge.svg?branch=main)](https://codecov.io/gh/adrianeyre/multi-game-interpreter)
+[![Release](https://github.com/adrianeyre/multi-game-interpreter/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/adrianeyre/multi-game-interpreter/actions/workflows/release.yml)
+[![Pages](https://img.shields.io/github/deployments/adrianeyre/multi-game-interpreter/github-pages?label=pages&logo=github)](https://github.com/adrianeyre/multi-game-interpreter/deployments/github-pages)
+[![Latest release](https://img.shields.io/github/v/release/adrianeyre/multi-game-interpreter?sort=semver)](https://github.com/adrianeyre/multi-game-interpreter/releases/latest)
+[![Node](https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white)](package.json)
+[![pnpm](https://img.shields.io/badge/pnpm-%3E%3D12-F69220?logo=pnpm&logoColor=white)](package.json)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+[![semantic-release](https://img.shields.io/badge/semantic--release-conventionalcommits-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
+
 A web-based interpreter for classic adventure engines, written in TypeScript. It
 runs in the browser on a `<canvas>`, with no plugins, no WebAssembly and no
 server-side component.
@@ -96,14 +106,14 @@ in [`src/site/`](src/site/). They are their own chunk, loaded after the player i
 ready, so nothing on the page depends on them. The game screen in the demo is
 original pixel art.
 
-The screenshots come from a production build (`npm run build && npm run
+The screenshots come from a production build (`pnpm build && pnpm
 serve`), with the cookie notice dismissed.
 
 ## Quick start
 
 ```bash
-npm ci
-npm start          # dev server on http://localhost:5160
+pnpm install
+pnpm start         # dev server on http://localhost:5160
 ```
 
 Then click **Open game folder…**, or drag the game's files onto the page.
@@ -307,20 +317,24 @@ to test with.
 
 ## Scripts
 
-| Script                  | What it does                                             |
-| ----------------------- | -------------------------------------------------------- |
-| `npm start`             | **Runs the web server** (Vite) on port 5160              |
-| `npm run dev`           | Same as `npm start`                                      |
-| `npm run build`         | Type-checks and builds the app into `dist-web/`          |
-| `npm run build:lib`     | Builds the engine as an importable ES module in `dist/`  |
-| `npm run build:demo`    | Compiles the bundled example game to `public/games/demo` |
-| `npm run build:game`    | Compiles any authored game (see below)                   |
-| `npm run serve`         | Serves a production build on port 4173                   |
-| `npm test`              | Runs the test suite                                      |
-| `npm run test:coverage` | Tests with coverage                                      |
-| `npm run typecheck`     | `tsc --noEmit`                                           |
-| `npm run lint`          | ESLint                                                   |
-| `npm run format`        | Prettier                                                 |
+| Script               | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `pnpm start`         | **Runs the web server** (Vite) on port 5160              |
+| `pnpm dev`           | Same as `pnpm start`                                     |
+| `pnpm build`         | Type-checks and builds the app into `dist-web/`          |
+| `pnpm build:lib`     | Builds the engine as an importable ES module in `dist/`  |
+| `pnpm build:demo`    | Compiles the bundled example game to `public/games/demo` |
+| `pnpm build:game`    | Compiles any authored game (see below)                   |
+| `pnpm serve`         | Serves a production build on port 4173                   |
+| `pnpm test`          | Runs the test suite                                      |
+| `pnpm test:coverage` | Tests with coverage                                      |
+| `pnpm typecheck`     | `tsc --noEmit`                                           |
+| `pnpm lint`          | ESLint                                                   |
+| `pnpm format`        | Prettier                                                 |
+
+The project uses [pnpm](https://pnpm.io) (the version is pinned in
+`package.json`); every other script in `package.json` can be run the same
+way, and `npm run <script>` still works once `pnpm install` has run.
 
 ## Developing with Sandcastle
 
@@ -343,15 +357,15 @@ You need Docker running, a Claude credential — an OAuth token from
 with **Issues: read and write** so the agent can read the queue and comment on
 what it picks up. `.sandcastle/.env` is git-ignored and stays that way.
 
-| Path                     | What it is                                                     |
-| ------------------------ | -------------------------------------------------------------- |
-| `.sandcastle/Dockerfile` | The sandbox image — Node 26, git, `gh`, the Claude Code CLI    |
-| `.sandcastle/main.ts`    | Which agent, which sandbox, which branch strategy, which hooks |
-| `.sandcastle/prompt.md`  | What the agent is asked to do — blank until you write it       |
-| `.sandcastle/.env`       | The tokens, never committed                                    |
+| Path                     | What it is                                                        |
+| ------------------------ | ----------------------------------------------------------------- |
+| `.sandcastle/Dockerfile` | The sandbox image — Node 26, pnpm, git, `gh`, the Claude Code CLI |
+| `.sandcastle/main.ts`    | Which agent, which sandbox, which branch strategy, which hooks    |
+| `.sandcastle/prompt.md`  | What the agent is asked to do — blank until you write it          |
+| `.sandcastle/.env`       | The tokens, never committed                                       |
 
 Two things are worth knowing before the first run. The image installs no
-project dependencies on purpose — `npm ci` belongs in a sandbox hook, where it
+project dependencies on purpose — `pnpm install` belongs in a sandbox hook, where it
 runs against the checkout the agent is actually looking at. And Docker is a
 bind-mount provider, so Sandcastle's default branch strategy is `head`, which
 means an agent editing the files you have open; name a branch instead if you
@@ -944,20 +958,29 @@ contrast.
 root, the editor at `/editor.html`.
 
 The deploy is the last stage of the release workflow rather than a workflow of
-its own, and it checks out `main` again before building. semantic-release bumps
-`package.json` during that same run and the footer shows the version, so
-anything that builds earlier — or from the commit that triggered the run —
-would publish a site labelled with the previous release's number every time.
+its own, and the site is built in the same job as the release, from the same
+working tree. semantic-release bumps `package.json` in that tree and the footer
+shows the version, so anything that builds earlier — or from the commit that
+triggered the run — would publish a site labelled with the previous release's
+number every time.
 
 Only the interpreter is published. Game data is yours and stays on your
 machine: `public/games/` is git-ignored, and nothing is ever uploaded.
 
 ## Releases
 
-Merging to `main` triggers
+Merging to `main` runs CI on the merge commit, and once every CI job has
+passed the Release workflow runs
 [semantic-release](https://github.com/semantic-release/semantic-release), which
 reads the commit messages since the last tag and then bumps the version, updates
 `CHANGELOG.md`, creates the git tag and publishes the GitHub release.
+
+CI runs every check as its own job, side by side — format, lint, typecheck, the
+build, the tests in four shards, the SCI round trip one fixture layout per job
+and the Virtual Theatre sweep one release per job — so a run takes as long as
+its slowest job. **CI passed** is the one check to require on `main`. Each test
+shard uploads its coverage to [Codecov](https://codecov.io), which merges them;
+the upload uses a `CODECOV_TOKEN` repository secret.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org):
 
@@ -968,8 +991,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org):
 | `feat!:` or `BREAKING CHANGE:` | major   |
 | `docs:`, `chore:`, `test:`     | none    |
 
-No secrets need configuring: the workflow uses the `GITHUB_TOKEN` that Actions
-provides. npm publishing is off (`npmPublish: false`); turn it on by setting an
+The release itself needs no secrets: the workflow uses the `GITHUB_TOKEN` that
+Actions provides. npm publishing is off (`npmPublish: false`); turn it on by setting an
 `NPM_TOKEN` secret and flipping that flag in `.releaserc.json`.
 
 ## Licence

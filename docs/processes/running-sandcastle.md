@@ -102,7 +102,7 @@ commits, `gh` for the issues, and `claude` on `PATH`.
 ## Dependencies are a hook's job, not the image's
 
 The image deliberately installs no project dependencies — they would be baked in
-at build time and stale by the next `npm install`. Install them when the sandbox
+at build time and stale by the next `pnpm install`. Install them when the sandbox
 comes up instead:
 
 ```ts
@@ -116,14 +116,14 @@ await run({
   branchStrategy: { type: 'branch', branch: 'sandcastle/queue' },
   hooks: {
     sandbox: {
-      onSandboxReady: [{ command: 'npm ci', timeoutMs: 300_000 }],
+      onSandboxReady: [{ command: 'pnpm install --frozen-lockfile', timeoutMs: 300_000 }],
     },
   },
 });
 ```
 
 Docker is a bind-mount provider, so the worktree the agent works in is the
-worktree on your disk: `npm ci` inside the sandbox writes `node_modules` into
+worktree on your disk: `pnpm install` inside the sandbox writes `node_modules` into
 `.sandcastle/worktrees/…` on the host, and an edit the agent makes is on your
 disk the moment it makes it. There is no sync step, because nothing was ever a
 copy — what does move afterwards is the commits, and that is the branch
@@ -132,11 +132,11 @@ strategy's job.
 ### `onSandboxReady` hooks run in parallel
 
 The list is not a script. Sandcastle runs it with `concurrency: "unbounded"`,
-so a second hook starts at the same instant as `npm ci` rather than after it —
+so a second hook starts at the same instant as `pnpm install` rather than after it —
 and anything in that second hook that needs `node_modules` is racing the
 install it depends on. The Virtual Theatre run below fetches four games with
 `npm run fetch:vt`, which is `vite-node`, which is a devDependency, and listing
-those as siblings of `npm ci` failed the run on
+those as siblings of `pnpm install` failed the run on
 
     sh: 1: vite-node: not found
 
@@ -144,7 +144,9 @@ which names the symptom and says nothing about the cause. Chain them into one
 hook when order matters:
 
 ```ts
-onSandboxReady: [{ command: 'npm ci && npm run fetch:vt -- …', timeoutMs: 1_800_000 }];
+onSandboxReady: [
+  { command: 'pnpm install --frozen-lockfile && npm run fetch:vt -- …', timeoutMs: 1_800_000 },
+];
 ```
 
 One hook then carries one timeout covering both halves, so it is a budget for
@@ -262,7 +264,7 @@ That is the command `.sandcastle/main.ts` documents itself with, and which run
 it means is [the next section](#choosing-a-run).
 
 `tsx` is not a devDependency of this project — `npx` fetches it on first use,
-or add it with `npm i -D tsx` if you would rather pin it. Every other script
+or add it with `pnpm add -D tsx` if you would rather pin it. Every other script
 here runs under `vite-node`, which is a devDependency; either runner is fine as
 long as the one you use handles top-level `await`.
 
@@ -296,12 +298,12 @@ npx tsx .sandcastle/main.ts agos-downloads --setup=freeware
 `--setup=` picks what the sandbox does before the agent starts, and is the one
 thing a name cannot imply — it is a property of the games a job reads:
 
-| Setup      | What the hook does                                                       |
-| ---------- | ------------------------------------------------------------------------ |
-| `install`  | `npm ci` — the default, and all most runs need                           |
-| `freeware` | `npm ci`, then fetches the Virtual Theatre releases and the Simon 1 demo |
-| `vt`       | `npm ci`, then the four Virtual Theatre releases only                    |
-| `sludge`   | `npm ci`, then Above The Waves                                           |
+| Setup      | What the hook does                                                             |
+| ---------- | ------------------------------------------------------------------------------ |
+| `install`  | `pnpm install` — the default, and all most runs need                           |
+| `freeware` | `pnpm install`, then fetches the Virtual Theatre releases and the Simon 1 demo |
+| `vt`       | `pnpm install`, then the four Virtual Theatre releases only                    |
+| `sludge`   | `pnpm install`, then Above The Waves                                           |
 
 **The prompt is a local file, and that is deliberate.** There used to be a
 `RUNS` table here pairing nineteen tracked `prompt-*.md` files with branches
@@ -648,7 +650,7 @@ image.
 
 | Symptom                                             | Cause                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ERR_MODULE_NOT_FOUND` for `@ai-hero/…`             | `npm ci` not run at this checkout — the package is a devDependency                        |
+| `ERR_MODULE_NOT_FOUND` for `@ai-hero/…`             | `pnpm install` not run at this checkout — the package is a devDependency                  |
 | The agent exits asking to authenticate              | `.sandcastle/.env` missing, or `CLAUDE_CODE_OAUTH_TOKEN` empty                            |
 | `gh` says the issue queue is empty                  | `GH_TOKEN` has no **Issues: read** on this repository                                     |
 | Permission errors on files the agent wrote          | Image built without your UID — rebuild with `npx sandcastle docker build-image`           |
@@ -658,7 +660,7 @@ image.
 | The agent is unauthenticated despite a set variable | `.sandcastle/.env` does not name that key, so it was not forwarded                        |
 | Sandbox creation fails naming a `hostPath`          | A mounted game folder is not on this machine — Sandcastle requires every mount to exist   |
 | A Version reports fixture data you own a game for   | Its folder is not in `GAME_FOLDERS`, or not where `main.ts` resolves it                   |
-| `vite-node: not found` in an `onSandboxReady` hook  | Hooks run in parallel — that one raced `npm ci`; chain them with `&&`                     |
+| `vite-node: not found` in an `onSandboxReady` hook  | Hooks run in parallel — that one raced `pnpm install`; chain them with `&&`               |
 | The startup line says it is using the example       | No `prompt-<name>.md` beside `prompt.md` — write one, or check the name for a typo        |
 | A `--setup=freeware` or `vt` run dies naming a URL  | A freeware release moved; the URL is in `VT_RELEASES` in `main.ts`                        |
 

@@ -199,7 +199,7 @@ if (forwardCaCert && hostCaCert) {
 type SandboxCommand = { readonly command: string; readonly timeoutMs?: number };
 
 /** What every run needs before the agent starts, and all most runs need. */
-const INSTALL: SandboxCommand = { command: 'npm ci', timeoutMs: 600_000 };
+const INSTALL: SandboxCommand = { command: 'pnpm install --frozen-lockfile', timeoutMs: 600_000 };
 
 /**
  * The Virtual Theatre releases, fetched inside the sandbox rather than mounted.
@@ -251,12 +251,12 @@ const VT_RELEASES = [
 ] as const;
 
 /**
- * `npm ci` and the fetches, chained into one hook rather than listed as five.
+ * `pnpm install` and the fetches, chained into one hook rather than listed as five.
  *
  * **`onSandboxReady` hooks run in parallel** — Sandcastle runs the list with
  * `concurrency: "unbounded"` — so a hook that needs `node_modules` cannot be a
  * sibling of the hook that installs it. Listed separately, the four fetches
- * raced `npm ci` and the run died on `sh: 1: vite-node: not found`, which names
+ * raced `pnpm install` and the run died on `sh: 1: vite-node: not found`, which names
  * the symptom and not the cause. Chaining with `&&` is what orders them.
  *
  * The consequence is one timeout covering install and roughly 80 MB of
